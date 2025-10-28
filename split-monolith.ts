@@ -80,15 +80,16 @@ if (require.main === module) {
     });
 
     // 2) Variable declarations that are functions
+    // ✔️ Replace your variable-declaration loop with this
     sourceFile.getVariableDeclarations().forEach((v) => {
       const init = v.getInitializer();
       if (!init) return;
-      if (
-        init.getKind() === SyntaxKind.ArrowFunction ||
-        init.getKind() === SyntaxKind.FunctionExpression
-      ) {
-        // Only top-level
-        if (v.getParent().getParent() === sourceFile) fnNodes.push(v);
+
+      if (Node.isArrowFunction(init) || Node.isFunctionExpression(init)) {
+        const varStmt = v.getFirstAncestorByKind(SyntaxKind.VariableStatement);
+        if (varStmt && varStmt.getParent() === sourceFile) {
+          fnNodes.push(v); // it's a top-level const foo = (...) => {...}
+        }
       }
     });
 
@@ -231,9 +232,26 @@ if (require.main === module) {
       }
 
       // Append original nodes with their leading comments intact
+      const emittedVarStmts = new Set<string>(); // to avoid duplicate emits when a statement has a,b in one line
+
       for (const n of nodes) {
-        // Keep export modifiers where present
-        pieces.push(n.getFullText().trim());
+        if (Node.isFunctionDeclaration(n)) {
+          pieces.push(n.getFullText().trim());
+        } else if (Node.isVariableDeclaration(n)) {
+          const varStmt = n.getFirstAncestorByKind(
+            SyntaxKind.VariableStatement
+          );
+          if (varStmt) {
+            const key = varStmt.getText(); // de-dupe by content
+            if (!emittedVarStmts.has(key)) {
+              emittedVarStmts.add(key);
+              pieces.push(varStmt.getFullText().trim());
+            }
+          } else {
+            // Fallback: just in case — shouldn't happen for top-level
+            pieces.push(n.getFullText().trim());
+          }
+        }
         pieces.push(""); // blank line between items
       }
 

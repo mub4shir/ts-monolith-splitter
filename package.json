@@ -1,14 +1,13 @@
 {
   "name": "ts-monolith-splitter",
   "version": "1.0.0",
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "start": "ts-node split-monolith.ts"
   },
-  "dependencies": {},
   "devDependencies": {
-    "ts-node": "^10.9.2",
     "ts-morph": "^22.0.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.3.0"
   }
 }
